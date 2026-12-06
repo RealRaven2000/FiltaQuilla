@@ -760,6 +760,8 @@
   // avoid notifytools in the future!
   messenger.runtime.onMessage.addListener((data) => {
     switch (data.command) {
+      case "refreshAvailability":
+        return messenger.NotifyTools.notifyExperiment({ event: "refreshAvailability" });
       case "updateActionScript":
         // <== fire-and-forget handler (Filter Editor bridge)
         console.log(`Send edited Script to Filter Editor:\n---------------\n${data.script}`);

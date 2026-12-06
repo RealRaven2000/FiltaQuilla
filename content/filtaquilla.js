@@ -2572,6 +2572,18 @@
     fileNamesSpaceCharacter = prefs.getStringPref("fileNames.spaceCharacter");
   };
 
+  self.refreshAvailability = function () {
+    self.setOptions();
+    if (self.initialized && AttachmentRegexEnabled) {
+      const filterService = Cc["@mozilla.org/messenger/services/filters;1"].getService(
+        Ci.nsIMsgFilterService
+      );
+      if (!filterService.getCustomTerm(self.attachmentRegex.id)) {
+        filterService.addCustomTerm(self.attachmentRegex);
+      }
+    }
+  };
+
   // extension initialization
   self.onLoad = async function () {
     if (self.initialized) {return;}
@@ -3159,12 +3171,18 @@
   observerService.addObserver(
     {
       observe: function () {
-        self.setOptions();
+        self.refreshAvailability();
       },
     },
     "filtaquilla-options-changed",
     false
   );
+
+  util.notifyTools.addListener(function (data) {
+    if (data?.event === "refreshAvailability") {
+      observerService.notifyObservers(null, "filtaquilla-options-changed");
+    }
+  });
 
   /* functions to move to experiment API in the future */
   FiltaQuilla.sanitizeName =  (aName, includesExtension = false) => {

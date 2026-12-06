@@ -78,6 +78,51 @@ const activateTab = (event) => {
 }
 
 const initPrefs = async () => {
+  const availabilityPrefs = new Set([
+    "extensions.filtaquilla.subjectAppend.enabled",
+    "extensions.filtaquilla.subjectSuffix.enabled",
+    "extensions.filtaquilla.removeKeyword.enabled",
+    "extensions.filtaquilla.removeFlagged.enabled",
+    "extensions.filtaquilla.markUnread.enabled",
+    "extensions.filtaquilla.markReplied.enabled",
+    "extensions.filtaquilla.noBiff.enabled",
+    "extensions.filtaquilla.copyAsRead.enabled",
+    "extensions.filtaquilla.launchFile.enabled",
+    "extensions.filtaquilla.runFile.enabled",
+    "extensions.filtaquilla.trainAsJunk.enabled",
+    "extensions.filtaquilla.trainAsGood.enabled",
+    "extensions.filtaquilla.print.enabled",
+    "extensions.filtaquilla.addSender.enabled",
+    "extensions.filtaquilla.saveAttachment.enabled",
+    "extensions.filtaquilla.detachAttachments.enabled",
+    "extensions.filtaquilla.javascriptAction.enabled",
+    "extensions.filtaquilla.javascriptActionBody.enabled",
+    "extensions.filtaquilla.tonequilla.enabled",
+    "extensions.filtaquilla.saveMessageAsFile.enabled",
+    "extensions.filtaquilla.moveLater.enabled",
+    "extensions.filtaquilla.notificationAlert.enabled",
+    "extensions.filtaquilla.archiveMessage.enabled",
+    "extensions.filtaquilla.smarttemplates.fwd.enabled",
+    "extensions.filtaquilla.smarttemplates.rsp.enabled",
+    "extensions.filtaquilla.SubjectRegexEnabled",
+    "extensions.filtaquilla.HeaderRegexEnabled",
+    "extensions.filtaquilla.JavascriptEnabled",
+    "extensions.filtaquilla.SearchBccEnabled",
+    "extensions.filtaquilla.ThreadHeadTagEnabled",
+    "extensions.filtaquilla.ThreadAnyTagEnabled",
+    "extensions.filtaquilla.FolderNameEnabled",
+    "extensions.filtaquilla.AttachmentRegexEnabled",
+    "extensions.filtaquilla.BodyRegexEnabled",
+    "extensions.filtaquilla.SubjectBodyRegexEnabled",
+  ]);
+
+  const savePref = async (prefName, value) => {
+    const saved = await messenger.LegacyPrefs.setPref(prefName, value);
+    if (saved && availabilityPrefs.has(prefName)) {
+      await messenger.runtime.sendMessage({ command: "refreshAvailability" });
+    }
+  };
+
   // checkboxes
   const checkboxes = document.querySelectorAll("input[type=checkbox][data-pref-name]");
   for (const el of checkboxes) {
@@ -86,7 +131,7 @@ const initPrefs = async () => {
     el.checked = !!value;
 
     el.addEventListener("change", () => {
-      messenger.LegacyPrefs.setPref(prefName, el.checked);
+      savePref(prefName, el.checked);
     });
   }
 
@@ -100,7 +145,7 @@ const initPrefs = async () => {
     el.value = value ?? "";
 
     el.addEventListener("input", () => {
-      messenger.LegacyPrefs.setPref(prefName, el.type === "number" ? Number(el.value) : el.value);
+      savePref(prefName, el.type === "number" ? Number(el.value) : el.value);
     });
   }
   document.getElementById("changeLog").textContent = messenger.i18n.getMessage(
