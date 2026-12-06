@@ -1019,9 +1019,19 @@
               }
               continue;
             }
-            const isInline = attachmentPart.headers._rawHeaders
-              .get("content-disposition")
-              .some((s) => s.split(";").includes("inline"));
+            // Content-Disposition is optional, even for attachment parts.
+            const dispositions =
+              attachmentPart.headers._rawHeaders.get("content-disposition") ?? [];
+            if (
+              dispositions.length === 0 &&
+              attachmentPart.parent?.headers?.contentType?.type === "multipart/related"
+            ) {
+              // Preserve embedded resources even when no inline disposition is specified.
+              continue;
+            }
+            const isInline = dispositions.some(
+              (value) => value.split(";", 1)[0].trim().toLowerCase() === "inline"
+            );
             const contentType = attachmentPart.headers?.contentType?.type || "";
             const isApplication = contentType.startsWith("application/");
             if (isInline && !isApplication) {

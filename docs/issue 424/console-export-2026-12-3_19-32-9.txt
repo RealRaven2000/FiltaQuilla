@@ -1,0 +1,110 @@
+1796321833871	addons.xpi	WARN	Checking C:\Program Files\Mozilla Thunderbird\distribution\extensions for addons
+unreachable code after return statement cardbookHTMLCardsTreeView.js:1829:3
+Ce site semble utiliser un effet de positionnement lié au défilement. Cet effet pourrait ne pas fonctionner correctement avec le défilement asynchrone. Consultez https://firefox-source-docs.mozilla.org/performance/scroll-linked_effects.html pour obtenir davantage de détails ou discuter des outils et des fonctionnalités liés. 3pane
+uncaught exception: Object { message }
+FiltaQuilla [logTime init]
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+FiltaQuilla 19:26:39.708  [46 ms]   
+ Sanitizing name(20160105_qatartribuneExtract.pdf, includesExtension=true), type:string filtaquilla-util.js:254:13
+Object { partNum: "1.2", headers: {…}, fullContentType: 'application/pdf; name="20160105_qatartribuneExtract.pdf"', body: "", size: 295807, parent: {…}, subParts: [], isAttachment: true, name: "20160105_qatartribuneExtract.pdf" }
+filtaquilla.js:1056:21
+FiltaQuilla 19:26:40.940  [1232 ms]   
+ detachAttachments() - copyListener.onStopCopy(0); filtaquilla-util.js:254:13
+FiltaQuilla 19:27:20.398  [39458 ms]   
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+FiltaQuilla 19:27:20.428  [30 ms]   
+ detachAttachments() - copyListener.onStopCopy(0); filtaquilla-util.js:254:13
+FiltaQuilla 19:27:39.341  [18913 ms]   
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+FiltaQuilla 19:27:39.367  [26 ms]   
+ detachAttachments() - copyListener.onStopCopy(0); filtaquilla-util.js:254:13
+FiltaQuilla 19:28:53.557  [74190 ms]   
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1097
+FiltaQuilla._detachAttachments() TypeError: can't access property "some", attachmentPart.headers._rawHeaders.get(...) is undefined
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1023
+filtaquilla-util.js:279:13
+FiltaQuilla 19:28:53.642  [85 ms]   
+ detachAttachments() - copyListener.onStopCopy(2147500037); filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1342
+FiltaQuilla.detachAttachments( NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1339
+filtaquilla-util.js:279:13
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1346
+FiltaQuilla.detachAttachments() NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1343
+filtaquilla-util.js:279:13
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+Uncaught (in promise) NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1347
+filtaquilla.js:1347:43
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+FiltaQuilla 19:30:2.432  [68790 ms]   
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1097
+FiltaQuilla._detachAttachments() TypeError: can't access property "some", attachmentPart.headers._rawHeaders.get(...) is undefined
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1023
+filtaquilla-util.js:279:13
+FiltaQuilla 19:30:2.481  [49 ms]   
+ detachAttachments() - copyListener.onStopCopy(2147500037); filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1342
+FiltaQuilla.detachAttachments( NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1339
+filtaquilla-util.js:279:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1346
+FiltaQuilla.detachAttachments() NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1343
+filtaquilla-util.js:279:13
+Uncaught (in promise) NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1347
+filtaquilla.js:1347:43
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+FiltaQuilla 19:31:6.816  [64335 ms]   
+ detachAttachments() - target directory exists:
+C:\Users\Hind\Desktop\TB_Attachments filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1097
+FiltaQuilla._detachAttachments() TypeError: can't access property "some", attachmentPart.headers._rawHeaders.get(...) is undefined
+    _detachAttachments chrome://filtaquilla/content/filtaquilla.js:1023
+filtaquilla-util.js:279:13
+FiltaQuilla 19:31:6.883  [67 ms]   
+ detachAttachments() - copyListener.onStopCopy(2147500037); filtaquilla-util.js:254:13
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1342
+FiltaQuilla.detachAttachments( NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1339
+filtaquilla-util.js:279:13
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+console.trace() filtaquilla-util.js:278:13
+    logException chrome://filtaquilla/content/filtaquilla-util.js:278
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1346
+FiltaQuilla.detachAttachments() NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1343
+filtaquilla-util.js:279:13
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+Uncaught (in promise) NS_ERROR_FAILURE: Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIMsgCopyServiceListener.onStopCopy]
+    applyAction chrome://filtaquilla/content/filtaquilla.js:1347
+filtaquilla.js:1347:43
+Trying to register the same window twice /content/viewLog.xhtml UIFontSize.sys.mjs:134:15
+    registerWindow resource:///modules/UIFontSize.sys.mjs:134
+    onLoad chrome://messenger/content/viewLog.js:31
