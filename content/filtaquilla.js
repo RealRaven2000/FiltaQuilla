@@ -1610,74 +1610,36 @@
         return [Contains, DoesntContain, Is, Isnt, IsEmpty, IsntEmpty, BeginsWith, EndsWith];
       },
       match: function (aMsgHdr, aSearchValue, aSearchOp) {
-        let bccList = aMsgHdr.bccList;
+        const bccList = aMsgHdr.bccList;
         if (aSearchOp == IsEmpty) {return bccList.length == 0;}
         if (aSearchOp == IsntEmpty) {return bccList.length != 0;}
 
-        let addresses = {},
-          names = {},
-          fullAddresses = {};
-        headerParser.parseHeadersWithArray(bccList, addresses, names, fullAddresses);
-        names = names.value;
-        addresses = addresses.value;
-        let matches = false;
-        for (let i = 0; i < names.length; i++) {
-          if (matches) {
-            switch (aSearchOp) {
-              case Contains:
-              case Is:
-              case BeginsWith:
-              case EndsWith:
-                return true;
-              case DoesntContain:
-              case Isnt:
-                return false;
-              default:
-                Cu.reportError("invalid search operator in bcc custom search term");
-            }
-          }
-
+        const recipients = bccList.trim()
+          ? headerParser.parseEncodedHeader(bccList, undefined, false)
+          : [];
+        const matches = recipients.some(recipient => {
+          const name = recipient.name ?? "";
+          const email = recipient.email ?? "";
           switch (aSearchOp) {
             case Contains:
             case DoesntContain:
-              if (names[i].indexOf(aSearchValue) != -1) {
-                matches = true;
-                break;
-              }
-              if (addresses[i].indexOf(aSearchValue) != -1) {matches = true;}
-              break;
+              return name.includes(aSearchValue) || email.includes(aSearchValue);
 
             case Is:
             case Isnt:
-              if (names[i] == aSearchValue) {
-                matches = true;
-                break;
-              }
-              if (addresses[i] == aSearchValue) {matches = true;}
-              break;
+              return name === aSearchValue || email === aSearchValue;
 
             case BeginsWith:
-              if (names[i].indexOf(aSearchValue) == 0) {
-                matches = true;
-                break;
-              }
-              if (addresses[i].indexOf(aSearchValue) == 0) {matches = true;}
-              break;
+              return name.startsWith(aSearchValue) || email.startsWith(aSearchValue);
 
-            case EndsWith: {
-              let index = names[i].lastIndexOf(aSearchValue);
-              if (index != -1 && index == names[i].length - aSearchValue.length) {
-                matches = true;
-                break;
-              }
-              index = addresses[i].lastIndexOf(aSearchValue);
-              if (index != -1 && index == addresses[i].length - aSearchValue.length) {matches = true;}
-            } break;
+            case EndsWith:
+              return name.endsWith(aSearchValue) || email.endsWith(aSearchValue);
 
             default:
               Cu.reportError("invalid search operator in bcc custom search term");
+              return false;
           }
-        }
+        });
         if (aSearchOp == DoesntContain || aSearchOp == Isnt) {return !matches;}
         return matches;
       },
