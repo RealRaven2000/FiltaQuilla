@@ -156,6 +156,18 @@ Increased strict_min_version to 140.0.
 - compatible with Thunderbird 160
 - Thunderbird 159 beta: `msgHdrFromURI` removed [issue #421]
 - Fixed JavaScript editor failing to open when the calculated popup height was not an integer. #419
+
+6.3.3
+- Made compatible with Thunderbird 162.*.
+
+6.3.4 - WIP
+- Made compatible with Thunderbird 163.*.
+- Fixed "Detach Attachments To" failing with a TypeError when an attachment has no optional `content-disposition` header, stopping processing of the remaining messages. #424
+- Preserved embedded resources without `content-disposition` when their direct parent is `multipart/related`, preventing broken images in the message body while still detaching separate attachments. #424
+- Improved inline disposition detection to handle case and surrounding whitespace.
+- Changes to enabled filter actions and conditions now take effect without restarting Thunderbird. #426
+- Fixed Bcc filter conditions failing to match recipient names and email addresses. #427
+
 ======================================
 
 **TO DO NEXT**

@@ -1,5 +1,12 @@
 Important for Release channel users (**154 and later**): With Thunderbird's new 2-week release cycle, there is an elevated risk of unexpected breakages. While I regularly test FiltaQuilla against daily builds, timely fixes depend on **early reporting** from Release users. Please follow the <a href='https://github.com/RealRaven2000/FiltaQuilla/issues'>issue tracker</a> and report any regressions promptly to help maintain compatibility.
 
+**Changes in 6.3.4**
+
+- Added support for Thunderbird 163.*.
+- Fixed “Detach Attachments To” stopping when an attachment has no `Content-Disposition` header. Inline images stay in the message while separate attachments are detached. #424
+- Changes to which filter actions and conditions are enabled now take effect without restarting Thunderbird. #426
+- Fixed an error that prevented Bcc filter conditions from matching recipient names and email addresses. #427
+
 **Changes in 6.3.3**
 
 - Bumped up compatibility with Thunderbird 162.*.
