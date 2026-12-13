@@ -21,9 +21,20 @@ using this as a complete compatibility inventory.
 Thunderbird removed `parseHeadersWithArray()` in 71, before FiltaQuilla's
 supported range. The Bcc matcher now uses the same parser as Add Sender.
 The Node check exercised all eight Bcc operators with a stub header parser and
-asserted the exact arguments. Native Thunderbird testing remains pending.
+asserted the exact arguments. FiltaQuilla 6.3.4pre7 also installed and activated
+in temporary profiles on the exact ESR and Release builds below. The Bcc
+matcher passed all eight operators using the native parser, including a
+MIME-encoded display name, email addresses, and empty Bcc. The smoke check
+called the matcher directly, without running a filter against a mailbox.
 [Removal bug](https://bugzilla.mozilla.org/show_bug.cgi?id=1585512) ·
 [Upstream IDL](https://github.com/thunderbird/thunderbird-desktop/blob/main/mailnews/mime/public/nsIMsgHeaderParser.idl)
+
+| Thunderbird | Build ID | Thunderbird source | Gecko source |
+| --- | --- | --- | --- |
+| 140.15.0 ESR | `20260828005046` | `07b07d600bccd509bdf75bad761310fd95cc928d` | `1ace7e56a446a26f61ef013ac6967e8186f47704` |
+| 162.0 Release | `20261203224436` | `4f1c76d0853703f391527c838ebf861567971702` | `29183ffe834af8f8622376858e079aa4585c2c1f` |
+
+The [163 beta spot check](versions/163.0b2.md) covers the same parser path.
 
 ## Explicit XPCOM interface references
 
