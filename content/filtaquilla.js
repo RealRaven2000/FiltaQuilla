@@ -962,6 +962,32 @@
       return failedUris;
     }
 
+    // [issue 430] Thunderbird's silent AttachmentInfo.detachAttachments() only makes file names unique
+    // within one message and replaces a file that already exists in the target directory.
+    // Pick names that are free on disk before handing the attachments over.
+    async function _makeDetachNamesUnique(attachmentInfos, directory) {
+      const { DownloadPaths } = ChromeUtils.importESModule(
+        "resource://gre/modules/DownloadPaths.sys.mjs"
+      );
+      const usedNames = new Set();
+      for (const attachmentInfo of attachmentInfos) {
+        // same sanitizing as Thunderbird applies to build the file name
+        const fileName = DownloadPaths.sanitize(attachmentInfo.name) || "attachment";
+        const [base, ext] = DownloadPaths.splitBaseNameAndExtension(fileName);
+        let uniqueName = fileName;
+        for (
+          let i = 1;
+          usedNames.has(uniqueName.toLowerCase()) ||
+          (await IOUtils.exists(PathUtils.join(directory.path, uniqueName)));
+          i++
+        ) {
+          uniqueName = `${base}(${i})${ext}`;
+        }
+        usedNames.add(uniqueName.toLowerCase());
+        attachmentInfo.name = uniqueName;
+      }
+    }
+
     async function _detachAttachments(aMsgHdrs, directory) {
       const failedUris = [];
       const prefs = Services.prefs.getBranch("extensions.filtaquilla.");
@@ -1078,6 +1104,7 @@
           }
           if (AttachmentInfo.detachAttachments) {
             // exists from Tb 142, see bug 1788159
+            await _makeDetachNamesUnique(attachmentInfos, directory);
             await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
           } else {
             if (isDebug) {
