@@ -1129,7 +1129,16 @@
             continue; // nothing to do, go to next message
           }
           if (AttachmentInfo.detachAttachments) {
-            // exists from Tb 142, see bug 1788159
+            // #430 Thunderbird's silent detach only resolves duplicates within
+            // one message. Reserve the actual disk names across filter runs.
+            const { DownloadPaths } = ChromeUtils.importESModule(
+              "resource://gre/modules/DownloadPaths.sys.mjs"
+            );
+            for (const info of attachmentInfos) {
+              const filename = DownloadPaths.sanitize(info.name) || "attachment";
+              const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
+              info.name = PathUtils.filename(path);
+            }
             await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
           } else {
             if (isDebug) {
@@ -1619,34 +1628,39 @@
         return [Contains, DoesntContain, Is, Isnt, BeginsWith, EndsWith];
       },
       match: function (aMsgHdr, aSearchValue, aSearchOp) {
-        let folderName = aMsgHdr.folder.name,
-          matches = false;
+        const folder = aMsgHdr.folder;
+        const isInbox = folder.getFlag(Ci.nsMsgFolderFlags.Inbox);
+        const names = [folder.name];
+        let value = aSearchValue;
 
-        switch (aSearchOp) {
-          case Contains:
-          case DoesntContain:
-            if (folderName.indexOf(aSearchValue) != -1) {matches = true;}
-            break;
-
-          case Is:
-          case Isnt:
-            if (folderName == aSearchValue) {matches = true;}
-            break;
-
-          case BeginsWith:
-            if (folderName.indexOf(aSearchValue) == 0) {matches = true;}
-            break;
-
-          case EndsWith: {
-            let index = folderName.lastIndexOf(aSearchValue);
-            if (index != -1 && index == folderName.length - aSearchValue.length) {matches = true;}
-          } break;
-
-          default:
-            Cu.reportError("invalid search operator in folder name custom search term");
+        // #396 IMAP may expose INBOX even when the folder pane shows a localized name.
+        if (isInbox) {
+          const displayName = folder.localizedName || folder.prettyName;
+          if (displayName && displayName !== folder.name) {
+            names.push(displayName);
+          }
+          value = value.toLowerCase();
         }
-        if (aSearchOp == DoesntContain || aSearchOp == Isnt) {return !matches;}
-        return matches;
+
+        const matches = names.some((name) => {
+          const candidate = isInbox ? name.toLowerCase() : name;
+          switch (aSearchOp) {
+            case Contains:
+            case DoesntContain:
+              return candidate.includes(value);
+            case Is:
+            case Isnt:
+              return candidate === value;
+            case BeginsWith:
+              return candidate.startsWith(value);
+            case EndsWith:
+              return candidate.endsWith(value);
+            default:
+              Cu.reportError("invalid search operator in folder name custom search term");
+              return false;
+          }
+        });
+        return aSearchOp === DoesntContain || aSearchOp === Isnt ? !matches : matches;
       },
     };
 
