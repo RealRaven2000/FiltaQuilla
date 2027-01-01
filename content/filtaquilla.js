@@ -1084,16 +1084,14 @@
               continue; // skip keys + signatures
             }
 
-            if (
-              contentType === "message/rfc822" &&
-              !attachmentPart.parent?.headers?.contentType?.type?.startsWith("multipart/")
-            ) {
-              // The body of the message itself is a forwarded message (no multipart around it).
-              // Detaching it only strips the parts inside and never marks this part as detached,
-              // so it would be detached again on every run.
+            if (!attachmentPart.parent?.headers?.contentType?.type?.startsWith("multipart/")) {
+              // A part without a multipart around it is the body of the message itself
+              // (seen with message/rfc822 and application/ms-tnef). Thunderbird cannot replace
+              // it by a placeholder and never marks it as detached, so it would be detached
+              // again on every run.
               if (isDebug) {
                 console.log(
-                  `Skipping message body of type message/rfc822 in message ${msgHdr.messageKey}.`
+                  `Skipping message body of type ${contentType} in message ${msgHdr.messageKey}.`
                 );
               }
               continue;
