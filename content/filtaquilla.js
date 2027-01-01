@@ -962,29 +962,13 @@
       return failedUris;
     }
 
-    // [issue 432] Process each message on its own, so that a message that throws
-    // or never finishes does not stop the run for all remaining messages.
+    // [issue 432] Process each message on its own, so that a message that fails
+    // does not stop the run for all remaining messages.
     async function _detachAttachments(aMsgHdrs, directory) {
-      const prefs = Services.prefs.getBranch("extensions.filtaquilla.");
-      const timeoutMs = prefs.getIntPref("attachmentTimeoutMs");
-      const TIMED_OUT = Symbol("timeout");
       let failedCount = 0;
       for (const msgHdr of aMsgHdrs) {
-        let timer;
-        const rv = await Promise.race([
-          _detachAttachmentsOfMessages([msgHdr], directory),
-          new Promise((resolve) => {
-            timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
-          }),
-        ]);
-        clearTimeout(timer);
-        if (rv === TIMED_OUT) {
-          console.warn(
-            `FiltaQuilla._detachAttachments() - message ${msgHdr.messageKey} "${msgHdr.subject}" ` +
-              `did not finish within ${timeoutMs} ms, continuing with the next message.`
-          );
-          failedCount++;
-        } else if (rv !== Cr.NS_OK) {
+        const rv = await _detachAttachmentsOfMessages([msgHdr], directory);
+        if (rv !== Cr.NS_OK) {
           failedCount++;
         }
       }
@@ -1024,6 +1008,7 @@
           });
           if (!result.success) {
             console.warn("_detachAttachments: cannot detach from signed/encrypted message:", msgHdr);
+            failedUris.push(msgHdr.folder.getUriForMsg(msgHdr));
             continue;
           }
           if (result?.action=="savedInBackground") {
@@ -1048,12 +1033,11 @@
               }
               continue;
             }
-            if (!attachmentPart.name || attachmentPart.size === 0) {
-              // A part without a file name or without content cannot be saved:
-              // fetching an empty part never returns and the filter run hangs.
+            if (attachmentPart.size === 0) {
+              // Fetching a part without content never returns and the filter run hangs.
               if (isDebug) {
                 console.log(
-                  `Skipping unnamed or empty part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
+                  `Skipping empty part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
                 );
               }
               continue;
@@ -1082,19 +1066,6 @@
               ["application/pgp-signature", "application/pgp-keys"].includes(contentType)
             ) {
               continue; // skip keys + signatures
-            }
-
-            if (!attachmentPart.parent?.headers?.contentType?.type?.startsWith("multipart/")) {
-              // A part without a multipart around it is the body of the message itself
-              // (seen with message/rfc822 and application/ms-tnef). Thunderbird cannot replace
-              // it by a placeholder and never marks it as detached, so it would be detached
-              // again on every run.
-              if (isDebug) {
-                console.log(
-                  `Skipping message body of type ${contentType} in message ${msgHdr.messageKey}.`
-                );
-              }
-              continue;
             }
 
             const attachmentInfo = new AttachmentInfo({
@@ -1418,10 +1389,8 @@
           stopReported = true;
           copyListener.onStopCopy(rv);
         } catch (ex) {
-          if (!stopReported) {
-            util.logException("FiltaQuilla.detachAttachments()", ex);
-            if (copyListener) {copyListener.onStopCopy(Cr.NS_ERROR_FAILURE);}
-          }
+          util.logException("FiltaQuilla.detachAttachments()", ex);
+          if (!stopReported && copyListener) {copyListener.onStopCopy(Cr.NS_ERROR_FAILURE);}
         }
       },
       isValidForType: function (_type, _scope) {
