@@ -20,7 +20,7 @@ const christophers_code = async () => {
   const lazy = {};
   var { XPCOMUtils } = ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
   // const thunderbirdVersion = parseInt(Services.appinfo.version.split(".")[0], 10);
-  const getters = ["FileReader", "IOUtils"];
+  const getters = ["FileReader", "IOUtils", "PathUtils", "crypto"];
   XPCOMUtils.defineLazyGlobalGetters(lazy, getters);  
 
   function sanitizeName(aName, includesExtension = false) {
@@ -28,17 +28,61 @@ const christophers_code = async () => {
     return win.FiltaQuilla.sanitizeName(aName, includesExtension);
   }  
 
+  // [issue 434] Look for a file in the directory that has this name or one of its
+  // numbered variants (name-1.ext, name-2.ext, ... as createUniqueFile() names them)
+  // and the same content as the file. Returns its path, or null.
+  async function findIdenticalFile(path, name, file) {
+    const dot = name.lastIndexOf(".");
+    const base = dot > 0 ? name.substring(0, dot) : name;
+    const ext = dot > 0 ? name.substring(dot) : "";
+    let digest = null;
+    for (const candidate of await lazy.IOUtils.getChildren(path)) {
+      const leaf = lazy.PathUtils.filename(candidate);
+      if (!leaf.startsWith(base) || !leaf.endsWith(ext)) {
+        continue;
+      }
+      const middle = leaf.substring(base.length, leaf.length - ext.length);
+      if (middle !== "" && !/^-\d+$/.test(middle)) {
+        continue;
+      }
+      const info = await lazy.IOUtils.stat(candidate);
+      if (info.type !== "regular" || info.size !== file.size) {
+        continue;
+      }
+      if (digest === null) {
+        const hash = await lazy.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+        digest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      if ((await lazy.IOUtils.computeHexDigest(candidate, "sha256")) === digest) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   var FiltaQuilla = class extends ExtensionCommon.ExtensionAPI {
     getAPI(_context) {
       return {
         FiltaQuilla: {
-          async saveFile(file, path, fileName) {
+          async saveFile(file, path, fileName, skipIdentical) {
             const Cc = Components.classes;
             const Ci = Components.interfaces;
             const newName = sanitizeName(fileName || file.name, true);
             const win = Services.wm.getMostRecentWindow("mail:3pane");
             const util = win.FiltaQuilla.Util;
             util.logDebug(`new file name would be: ${newName}`, util);
+
+            if (skipIdentical) {
+              try {
+                const existing = await findIdenticalFile(path, newName, file);
+                if (existing) {
+                  util.logDebugOptional("attachments", `Already saved as: ${existing}`);
+                  return true;
+                }
+              } catch (ex) {
+                console.error(ex, "FiltaQuilla.saveFile() - findIdenticalFile", path);
+              }
+            }
 
             const pathFile = await lazy.IOUtils.createUniqueFile(path, newName, 0o600);
             const saveFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
