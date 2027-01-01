@@ -1084,6 +1084,21 @@
               continue; // skip keys + signatures
             }
 
+            if (
+              contentType === "message/rfc822" &&
+              !attachmentPart.parent?.headers?.contentType?.type?.startsWith("multipart/")
+            ) {
+              // The body of the message itself is a forwarded message (no multipart around it).
+              // Detaching it only strips the parts inside and never marks this part as detached,
+              // so it would be detached again on every run.
+              if (isDebug) {
+                console.log(
+                  `Skipping message body of type message/rfc822 in message ${msgHdr.messageKey}.`
+                );
+              }
+              continue;
+            }
+
             const attachmentInfo = new AttachmentInfo({
               contentType: contentType,
               url: getMsgPartUrl(msgHdr, attachmentPart.partNum),
