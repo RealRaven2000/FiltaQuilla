@@ -962,7 +962,36 @@
       return failedUris;
     }
 
+    // [issue 432] Process each message on its own, so that a message that throws
+    // or never finishes does not stop the run for all remaining messages.
     async function _detachAttachments(aMsgHdrs, directory) {
+      const prefs = Services.prefs.getBranch("extensions.filtaquilla.");
+      const timeoutMs = prefs.getIntPref("attachmentTimeoutMs");
+      const TIMED_OUT = Symbol("timeout");
+      let failedCount = 0;
+      for (const msgHdr of aMsgHdrs) {
+        let timer;
+        const rv = await Promise.race([
+          _detachAttachmentsOfMessages([msgHdr], directory),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
+          }),
+        ]);
+        clearTimeout(timer);
+        if (rv === TIMED_OUT) {
+          console.warn(
+            `FiltaQuilla._detachAttachments() - message ${msgHdr.messageKey} "${msgHdr.subject}" ` +
+              `did not finish within ${timeoutMs} ms, continuing with the next message.`
+          );
+          failedCount++;
+        } else if (rv !== Cr.NS_OK) {
+          failedCount++;
+        }
+      }
+      return failedCount ? Cr.NS_ERROR_FAILURE : Cr.NS_OK;
+    }
+
+    async function _detachAttachmentsOfMessages(aMsgHdrs, directory) {
       const failedUris = [];
       const prefs = Services.prefs.getBranch("extensions.filtaquilla.");
       const isDebug = prefs.getBoolPref("debug.attachments");
@@ -1015,6 +1044,16 @@
               if (isDebug) {
                 console.log(
                   `Already deleted attachment ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
+                );
+              }
+              continue;
+            }
+            if (!attachmentPart.name) {
+              // A part without a file name (seen with size 0) cannot be saved:
+              // fetching it never returns and the filter run hangs.
+              if (isDebug) {
+                console.log(
+                  `Skipping unnamed part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
                 );
               }
               continue;
