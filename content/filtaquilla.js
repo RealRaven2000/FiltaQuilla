@@ -1077,7 +1077,16 @@
             continue; // nothing to do, go to next message
           }
           if (AttachmentInfo.detachAttachments) {
-            // exists from Tb 142, see bug 1788159
+            // #430 Thunderbird's silent detach only resolves duplicates within
+            // one message. Reserve the actual disk names across filter runs.
+            const { DownloadPaths } = ChromeUtils.importESModule(
+              "resource://gre/modules/DownloadPaths.sys.mjs"
+            );
+            for (const info of attachmentInfos) {
+              const filename = DownloadPaths.sanitize(info.name) || "attachment";
+              const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
+              info.name = PathUtils.filename(path);
+            }
             await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
           } else {
             if (isDebug) {
