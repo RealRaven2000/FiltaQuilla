@@ -1048,12 +1048,12 @@
               }
               continue;
             }
-            if (!attachmentPart.name) {
-              // A part without a file name (seen with size 0) cannot be saved:
-              // fetching it never returns and the filter run hangs.
+            if (!attachmentPart.name || attachmentPart.size === 0) {
+              // A part without a file name or without content cannot be saved:
+              // fetching an empty part never returns and the filter run hangs.
               if (isDebug) {
                 console.log(
-                  `Skipping unnamed part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
+                  `Skipping unnamed or empty part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
                 );
               }
               continue;
