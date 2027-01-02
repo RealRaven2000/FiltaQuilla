@@ -652,7 +652,13 @@
               let [name] = await browser.messengerUtilities.decodeMimeHeader("name", [file.name]);
               console.log(`Decoded attachment name: ${name}`);
               if (name) {
-                savedItem.success = await messenger.FiltaQuilla.saveFile(file, data.path, name);
+                // [issue 434] a signed message keeps its attachments, so every run would save them again
+                savedItem.success = await messenger.FiltaQuilla.saveFile(
+                  file,
+                  data.path,
+                  name,
+                  isDetachFailed
+                );
                 processed = true;
               }
             } catch (ex) {
@@ -661,7 +667,12 @@
           }
           if (!processed) {
             console.log(`Using raw attachment name: ${file.name}`);
-            savedItem.success = await messenger.FiltaQuilla.saveFile(file, data.path);
+            savedItem.success = await messenger.FiltaQuilla.saveFile(
+              file,
+              data.path,
+              null,
+              isDetachFailed
+            );
           }
 
           results.push(savedItem);
