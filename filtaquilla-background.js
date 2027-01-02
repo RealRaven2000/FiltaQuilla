@@ -578,6 +578,13 @@
         we can use browser.messages.deleteAttachments(messageId, [partNames]) once they are saved?
         */
         const isDetachFailed = data.func === "tryDetachAttachments";
+        // An attachment that is already in the folder with identical content is not saved again:
+        // always for a signed message that could not be detached [issue 434], otherwise if
+        // the user has opted in to reusing identical files.
+        const isReuseIdentical = await messenger.LegacyPrefs.getPref(
+          "extensions.filtaquilla.detachAttachments.reuseIdentical"
+        );
+        const skipIdentical = isDetachFailed || !!isReuseIdentical;
         const isDebugAttachments = await messenger.LegacyPrefs.getPref(
           Legacy_Root + "debug.attachments"
         );
@@ -652,7 +659,13 @@
               let [name] = await browser.messengerUtilities.decodeMimeHeader("name", [file.name]);
               console.log(`Decoded attachment name: ${name}`);
               if (name) {
-                savedItem.success = await messenger.FiltaQuilla.saveFile(file, data.path, name);
+                // [issue 434] a signed message keeps its attachments, so every run would save them again
+                savedItem.success = await messenger.FiltaQuilla.saveFile(
+                  file,
+                  data.path,
+                  name,
+                  skipIdentical
+                );
                 processed = true;
               }
             } catch (ex) {
@@ -661,7 +674,12 @@
           }
           if (!processed) {
             console.log(`Using raw attachment name: ${file.name}`);
-            savedItem.success = await messenger.FiltaQuilla.saveFile(file, data.path);
+            savedItem.success = await messenger.FiltaQuilla.saveFile(
+              file,
+              data.path,
+              null,
+              skipIdentical
+            );
           }
 
           results.push(savedItem);

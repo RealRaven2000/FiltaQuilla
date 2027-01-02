@@ -1120,12 +1120,64 @@
             const { DownloadPaths } = ChromeUtils.importESModule(
               "resource://gre/modules/DownloadPaths.sys.mjs"
             );
+            // Optional: if the directory already holds the attachment under this name
+            // (or a numbered variant) with identical content, link the message to that
+            // file instead of storing another copy.
+            const reuseIdentical = prefs.getBoolPref("detachAttachments.reuseIdentical");
+            if (reuseIdentical) {
+              // cheap: one directory listing per message
+              await _restoreKeptFiles(directory.path);
+            }
+            const usedNames = new Set();
+            const reusedFiles = new Map();
             for (const info of attachmentInfos) {
               const filename = DownloadPaths.sanitize(info.name) || "attachment";
-              const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
-              info.name = PathUtils.filename(path);
+              let existing = null;
+              if (reuseIdentical) {
+                try {
+                  existing = await _findIdenticalFile(directory.path, filename, info);
+                } catch (ex) {
+                  util.logException("FiltaQuilla._findIdenticalFile()", ex);
+                }
+              }
+              const leaf = existing ? PathUtils.filename(existing) : null;
+              if (
+                leaf &&
+                DownloadPaths.sanitize(leaf) === leaf &&
+                !usedNames.has(leaf.toLowerCase()) &&
+                !_activeKeepFiles().has(existing + ".fq-keep")
+              ) {
+                // Thunderbird always writes the file when it detaches. Move the stored
+                // file out of the way first, so that it is never written to, and move it
+                // back afterwards.
+                const keepPath = existing + ".fq-keep";
+                _activeKeepFiles().add(keepPath);
+                await IOUtils.move(existing, keepPath);
+                reusedFiles.set(existing, keepPath);
+                info.name = leaf;
+                if (isDebug) {
+                  console.log(`Attachment already stored with identical content: ${existing}`);
+                }
+              } else {
+                const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
+                info.name = PathUtils.filename(path);
+              }
+              usedNames.add(info.name.toLowerCase());
             }
-            await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
+            try {
+              await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
+            } finally {
+              // Put the stored files back, whether detaching worked or not. This
+              // replaces the identical copy that Thunderbird has just written.
+              for (const [path, keepPath] of reusedFiles) {
+                try {
+                  await IOUtils.move(keepPath, path);
+                } catch (ex) {
+                  util.logException(`FiltaQuilla._detachAttachments() - restoring ${path}`, ex);
+                }
+                _activeKeepFiles().delete(keepPath);
+              }
+            }
           } else {
             if (isDebug) {
               console.log(`detachAttachments doesn't exist, try to save instead.`);
@@ -1155,6 +1207,71 @@
         return Cr.NS_ERROR_FAILURE;
       }
       return failedUris.length ? Cr.NS_ERROR_FAILURE : Cr.NS_OK;
+    }
+
+    // Stored files that are moved aside right now, while Thunderbird detaches
+    // (temporary name: the file's own name plus ".fq-keep").
+    function _activeKeepFiles() {
+      _activeKeepFiles.paths ??= new Set();
+      return _activeKeepFiles.paths;
+    }
+
+    // A stored file that was moved aside is moved back as soon as detaching ends. If
+    // Thunderbird was closed or crashed in between, the file is still there under its
+    // temporary name: move it back, over whatever was written under its own name.
+    async function _restoreKeptFiles(path) {
+      for (const keepPath of await IOUtils.getChildren(path)) {
+        if (!keepPath.endsWith(".fq-keep") || _activeKeepFiles().has(keepPath)) {
+          continue;
+        }
+        const original = keepPath.substring(0, keepPath.length - ".fq-keep".length);
+        try {
+          await IOUtils.move(keepPath, original);
+          console.warn(`FiltaQuilla: restored ${original} after an interrupted detach.`);
+        } catch (ex) {
+          util.logException(`FiltaQuilla._restoreKeptFiles() - ${keepPath}`, ex);
+        }
+      }
+    }
+
+    // Look for a file in the directory that has this name or one of its numbered
+    // variants (name-1.ext, name-2.ext, ... as createUniqueFile() names them) and the
+    // same content as the attachment. Returns its path, or null.
+    // The attachment is only fetched if there is a file with a matching name.
+    async function _findIdenticalFile(path, name, attachmentInfo) {
+      const dot = name.lastIndexOf(".");
+      const base = dot > 0 ? name.substring(0, dot) : name;
+      const ext = dot > 0 ? name.substring(dot) : "";
+      const candidates = [];
+      for (const candidate of await IOUtils.getChildren(path)) {
+        const leaf = PathUtils.filename(candidate);
+        if (!leaf.startsWith(base) || !leaf.endsWith(ext)) {
+          continue;
+        }
+        const middle = leaf.substring(base.length, leaf.length - ext.length);
+        if (middle === "" || /^-\d+$/.test(middle)) {
+          candidates.push(candidate);
+        }
+      }
+      if (!candidates.length) {
+        return null;
+      }
+      const buffer = await attachmentInfo.fetchAttachment();
+      let digest = null;
+      for (const candidate of candidates) {
+        const info = await IOUtils.stat(candidate);
+        if (info.type !== "regular" || info.size !== buffer.byteLength) {
+          continue;
+        }
+        if (digest === null) {
+          const hash = await crypto.subtle.digest("SHA-256", buffer);
+          digest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        if ((await IOUtils.computeHexDigest(candidate, "sha256")) === digest) {
+          return candidate;
+        }
+      }
+      return null;
     }
 
     async function _saveAttachments(aMsgHdrs, directory) {

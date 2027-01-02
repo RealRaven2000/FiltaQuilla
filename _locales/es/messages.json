@@ -133,6 +133,9 @@
   "fq.detachAttachments.access": {
     "message": "D"
   },
+  "fq.detachAttachments.reuseIdentical": {
+    "message": "Save / Detach Attachments To: reuse identical files in the destination folder"
+  },
   "fq.filtaquilla.mustSelectFolder": {
     "message": "Debe seleccionar una carpeta de destino"
   },

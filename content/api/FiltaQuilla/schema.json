@@ -25,6 +25,12 @@
             "type": "string",
             "optional": true,
             "description": "(optional) name to use for saved file, defaults to file.name"
+          },
+          {
+            "name": "skipIdentical",
+            "type": "boolean",
+            "optional": true,
+            "description": "(optional) do not save the file if the target path already holds it under this name or a numbered variant, with identical content"
           }
         ]
       },
