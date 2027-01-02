@@ -1086,6 +1086,10 @@
             // (or a numbered variant) with identical content, link the message to that
             // file instead of storing another copy.
             const reuseIdentical = prefs.getBoolPref("detachAttachments.reuseIdentical");
+            if (reuseIdentical) {
+              // cheap: one directory listing per message
+              await _restoreKeptFiles(directory.path);
+            }
             const usedNames = new Set();
             const reusedFiles = new Map();
             for (const info of attachmentInfos) {
@@ -1102,16 +1106,14 @@
               if (
                 leaf &&
                 DownloadPaths.sanitize(leaf) === leaf &&
-                !usedNames.has(leaf.toLowerCase())
+                !usedNames.has(leaf.toLowerCase()) &&
+                !_activeKeepFiles().has(existing + ".fq-keep")
               ) {
                 // Thunderbird always writes the file when it detaches. Move the stored
                 // file out of the way first, so that it is never written to, and move it
                 // back afterwards.
-                const keepPath = await IOUtils.createUniqueFile(
-                  directory.path,
-                  leaf + ".fq-keep",
-                  0o600
-                );
+                const keepPath = existing + ".fq-keep";
+                _activeKeepFiles().add(keepPath);
                 await IOUtils.move(existing, keepPath);
                 reusedFiles.set(existing, keepPath);
                 info.name = leaf;
@@ -1135,6 +1137,7 @@
                 } catch (ex) {
                   util.logException(`FiltaQuilla._detachAttachments() - restoring ${path}`, ex);
                 }
+                _activeKeepFiles().delete(keepPath);
               }
             }
           } else {
@@ -1166,6 +1169,31 @@
         return Cr.NS_ERROR_FAILURE;
       }
       return failedUris.length ? Cr.NS_ERROR_FAILURE : Cr.NS_OK;
+    }
+
+    // Stored files that are moved aside right now, while Thunderbird detaches
+    // (temporary name: the file's own name plus ".fq-keep").
+    function _activeKeepFiles() {
+      _activeKeepFiles.paths ??= new Set();
+      return _activeKeepFiles.paths;
+    }
+
+    // A stored file that was moved aside is moved back as soon as detaching ends. If
+    // Thunderbird was closed or crashed in between, the file is still there under its
+    // temporary name: move it back, over whatever was written under its own name.
+    async function _restoreKeptFiles(path) {
+      for (const keepPath of await IOUtils.getChildren(path)) {
+        if (!keepPath.endsWith(".fq-keep") || _activeKeepFiles().has(keepPath)) {
+          continue;
+        }
+        const original = keepPath.substring(0, keepPath.length - ".fq-keep".length);
+        try {
+          await IOUtils.move(keepPath, original);
+          console.warn(`FiltaQuilla: restored ${original} after an interrupted detach.`);
+        } catch (ex) {
+          util.logException(`FiltaQuilla._restoreKeptFiles() - ${keepPath}`, ex);
+        }
+      }
     }
 
     // Look for a file in the directory that has this name or one of its numbered
