@@ -1046,10 +1046,12 @@
             }
 
             if (!attachmentPart.parent?.headers?.contentType?.type?.startsWith("multipart/")) {
-              // A part without a multipart around it is the body of the message itself
-              // (seen with message/rfc822 and application/ms-tnef). Thunderbird cannot replace
-              // it by a placeholder and never marks it as detached, so it would be detached
-              // again on every run.
+              // A part without a multipart around it is the body of the message itself.
+              // This also holds for a message that consists of nothing but one attachment
+              // (tested with message/rfc822, application/ms-tnef and application/pdf with
+              // "Content-Disposition: attachment"). Thunderbird saves the file, but it cannot
+              // replace the body by a placeholder: the message stays unchanged and is not
+              // marked as detached, so every run would save another copy.
               if (isDebug) {
                 console.log(
                   `Skipping message body of type ${contentType} in message ${msgHdr.messageKey}.`
