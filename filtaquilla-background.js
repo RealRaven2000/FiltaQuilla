@@ -670,7 +670,7 @@
           attachments: results,
           reason: isDetachFailed ? "detachment not possible, message signed" : "saved",
           action: isDetachFailed ? "savedInBackground" : "saved",
-          success: true,
+          success: !isDetachFailed || results.every((item) => item.success),
         };
         return result;
       }

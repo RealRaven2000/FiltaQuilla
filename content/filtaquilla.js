@@ -962,7 +962,20 @@
       return failedUris;
     }
 
+    // [issue 432] Process each message on its own, so that a message that fails
+    // does not stop the run for all remaining messages.
     async function _detachAttachments(aMsgHdrs, directory) {
+      let failedCount = 0;
+      for (const msgHdr of aMsgHdrs) {
+        const rv = await _detachAttachmentsOfMessages([msgHdr], directory);
+        if (rv !== Cr.NS_OK) {
+          failedCount++;
+        }
+      }
+      return failedCount ? Cr.NS_ERROR_FAILURE : Cr.NS_OK;
+    }
+
+    async function _detachAttachmentsOfMessages(aMsgHdrs, directory) {
       const failedUris = [];
       const prefs = Services.prefs.getBranch("extensions.filtaquilla.");
       const isDebug = prefs.getBoolPref("debug.attachments");
@@ -995,6 +1008,7 @@
           });
           if (!result.success) {
             console.warn("_detachAttachments: cannot detach from signed/encrypted message:", msgHdr);
+            failedUris.push(msgHdr.folder.getUriForMsg(msgHdr));
             continue;
           }
           if (result?.action=="savedInBackground") {
@@ -1015,6 +1029,15 @@
               if (isDebug) {
                 console.log(
                   `Already deleted attachment ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
+                );
+              }
+              continue;
+            }
+            if (attachmentPart.size === 0) {
+              // Fetching a part without content never returns and the filter run hangs.
+              if (isDebug) {
+                console.log(
+                  `Skipping empty part ${attachmentPart.partNum} in message ${msgHdr.messageKey}.`
                 );
               }
               continue;
@@ -1339,6 +1362,7 @@
       applyAction: async function (aMsgHdrs, aActionValue, copyListener, _aType, _aMsgWindow) {
         // async functions pass in a nsIMsgCopyServiceListener
         let directory = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        let stopReported = false;
         try {
           directory.initWithPath(aActionValue);
           if (directory.exists()) {
@@ -1352,18 +1376,21 @@
           }
 
           // pass in message array
-          await _detachAttachments(aMsgHdrs, directory)
-            .then(async (rv) => {
-              util.logDebug(`detachAttachments() - copyListener.onStopCopy(${rv});`);
-              copyListener.onStopCopy(rv);
-            })
-            .catch((ex) => {
-              util.logException("FiltaQuilla.detachAttachments(", ex);
-              copyListener.onStopCopy(Cr.NS_ERROR_FAILURE); // this will stop filter flow
-            });
+          let rv;
+          try {
+            rv = await _detachAttachments(aMsgHdrs, directory);
+          } catch (ex) {
+            util.logException("FiltaQuilla.detachAttachments(", ex);
+            rv = Cr.NS_ERROR_FAILURE; // this will stop filter flow
+          }
+          util.logDebug(`detachAttachments() - copyListener.onStopCopy(${rv});`);
+          // onStopCopy() throws when it is passed a failure code.
+          // Report the end of the run only once, not again from the catch block below.
+          stopReported = true;
+          copyListener.onStopCopy(rv);
         } catch (ex) {
           util.logException("FiltaQuilla.detachAttachments()", ex);
-          if (copyListener) {copyListener.onStopCopy(Cr.NS_ERROR_FAILURE);}
+          if (!stopReported && copyListener) {copyListener.onStopCopy(Cr.NS_ERROR_FAILURE);}
         }
       },
       isValidForType: function (_type, _scope) {
