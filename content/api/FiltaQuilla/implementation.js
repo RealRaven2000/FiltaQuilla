@@ -28,6 +28,11 @@ const christophers_code = async () => {
     return win.FiltaQuilla.sanitizeName(aName, includesExtension);
   }  
 
+  // Saves that compare with the files already in the folder run one after the other:
+  // otherwise two messages with the same attachment that are filtered at the same time
+  // (the sent copy and the received one) would both miss the other's file.
+  let saveQueue = Promise.resolve();
+
   // [issue 434] Look for a file in the directory that has this name or one of its
   // numbered variants (name-1.ext, name-2.ext, ... as createUniqueFile() names them)
   // and the same content as the file. Returns its path, or null.
@@ -72,41 +77,51 @@ const christophers_code = async () => {
             const util = win.FiltaQuilla.Util;
             util.logDebug(`new file name would be: ${newName}`, util);
 
+            let release = null;
             if (skipIdentical) {
-              try {
-                const existing = await findIdenticalFile(path, newName, file);
-                if (existing) {
-                  util.logDebugOptional("attachments", `Already saved as: ${existing}`);
-                  return true;
-                }
-              } catch (ex) {
-                console.error(ex, "FiltaQuilla.saveFile() - findIdenticalFile", path);
-              }
+              const previous = saveQueue;
+              saveQueue = new Promise((resolve) => (release = resolve));
+              await previous;
             }
-
-            const pathFile = await lazy.IOUtils.createUniqueFile(path, newName, 0o600);
-            const saveFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-            saveFile.initWithPath(pathFile);
-            util.logDebugOptional("attachments", `Saving to path: ${pathFile}...`);
-
             try {
-              // Check if FileReader is defined as an object (WebExtension context)
-              // ============================== RELEASE CODE ======================
-              const bytes = await new Promise(function (resolve, reject) {
-                const reader = new lazy.FileReader();
-                reader.onloadend = function () {
-                  resolve(new Uint8Array(reader.result));
-                };
-                reader.onerror = function () {
-                  reject(new Error("FileReader error"));
-                };
-                reader.readAsArrayBuffer(file);
-              });
-              await lazy.IOUtils.write(pathFile, bytes);
-              return true;
-            } catch (ex) {
-              console.error(ex, "FiltaQuilla.saveFile()", path);
-              return false;
+              if (skipIdentical) {
+                try {
+                  const existing = await findIdenticalFile(path, newName, file);
+                  if (existing) {
+                    util.logDebugOptional("attachments", `Already saved as: ${existing}`);
+                    return true;
+                  }
+                } catch (ex) {
+                  console.error(ex, "FiltaQuilla.saveFile() - findIdenticalFile", path);
+                }
+              }
+
+              const pathFile = await lazy.IOUtils.createUniqueFile(path, newName, 0o600);
+              const saveFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+              saveFile.initWithPath(pathFile);
+              util.logDebugOptional("attachments", `Saving to path: ${pathFile}...`);
+
+              try {
+                // Check if FileReader is defined as an object (WebExtension context)
+                // ============================== RELEASE CODE ======================
+                const bytes = await new Promise(function (resolve, reject) {
+                  const reader = new lazy.FileReader();
+                  reader.onloadend = function () {
+                    resolve(new Uint8Array(reader.result));
+                  };
+                  reader.onerror = function () {
+                    reject(new Error("FileReader error"));
+                  };
+                  reader.readAsArrayBuffer(file);
+                });
+                await lazy.IOUtils.write(pathFile, bytes);
+                return true;
+              } catch (ex) {
+                console.error(ex, "FiltaQuilla.saveFile()", path);
+                return false;
+              }
+            } finally {
+              release?.();
             }
           },
           showAboutConfig: function (filter) {

@@ -578,6 +578,13 @@
         we can use browser.messages.deleteAttachments(messageId, [partNames]) once they are saved?
         */
         const isDetachFailed = data.func === "tryDetachAttachments";
+        // An attachment that is already in the folder with identical content is not saved again:
+        // always for a signed message that could not be detached [issue 434], otherwise if
+        // the user has opted in to reusing identical files.
+        const isReuseIdentical = await messenger.LegacyPrefs.getPref(
+          "extensions.filtaquilla.detachAttachments.reuseIdentical"
+        );
+        const skipIdentical = isDetachFailed || !!isReuseIdentical;
         const isDebugAttachments = await messenger.LegacyPrefs.getPref(
           Legacy_Root + "debug.attachments"
         );
@@ -657,7 +664,7 @@
                   file,
                   data.path,
                   name,
-                  isDetachFailed
+                  skipIdentical
                 );
                 processed = true;
               }
@@ -671,7 +678,7 @@
               file,
               data.path,
               null,
-              isDetachFailed
+              skipIdentical
             );
           }
 
