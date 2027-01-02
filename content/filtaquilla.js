@@ -1082,12 +1082,45 @@
             const { DownloadPaths } = ChromeUtils.importESModule(
               "resource://gre/modules/DownloadPaths.sys.mjs"
             );
+            // If the directory already holds the attachment under this name (or a
+            // numbered variant) with identical content, link the message to that file
+            // instead of storing another copy.
+            const usedNames = new Set();
+            const reusedFiles = new Map();
             for (const info of attachmentInfos) {
               const filename = DownloadPaths.sanitize(info.name) || "attachment";
-              const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
-              info.name = PathUtils.filename(path);
+              let existing = null;
+              try {
+                existing = await _findIdenticalFile(directory.path, filename, info);
+              } catch (ex) {
+                util.logException("FiltaQuilla._findIdenticalFile()", ex);
+              }
+              const leaf = existing ? PathUtils.filename(existing) : null;
+              if (
+                leaf &&
+                DownloadPaths.sanitize(leaf) === leaf &&
+                !usedNames.has(leaf.toLowerCase())
+              ) {
+                // Thunderbird writes the file again; keep its modification time.
+                reusedFiles.set(existing, (await IOUtils.stat(existing)).lastModified);
+                info.name = leaf;
+                if (isDebug) {
+                  console.log(`Attachment already stored with identical content: ${existing}`);
+                }
+              } else {
+                const path = await IOUtils.createUniqueFile(directory.path, filename, 0o600);
+                info.name = PathUtils.filename(path);
+              }
+              usedNames.add(info.name.toLowerCase());
             }
             await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
+            for (const [path, lastModified] of reusedFiles) {
+              try {
+                await IOUtils.setModificationTime(path, lastModified);
+              } catch (ex) {
+                util.logException("FiltaQuilla._detachAttachments() - setModificationTime", ex);
+              }
+            }
           } else {
             if (isDebug) {
               console.log(`detachAttachments doesn't exist, try to save instead.`);
@@ -1117,6 +1150,46 @@
         return Cr.NS_ERROR_FAILURE;
       }
       return failedUris.length ? Cr.NS_ERROR_FAILURE : Cr.NS_OK;
+    }
+
+    // Look for a file in the directory that has this name or one of its numbered
+    // variants (name-1.ext, name-2.ext, ... as createUniqueFile() names them) and the
+    // same content as the attachment. Returns its path, or null.
+    // The attachment is only fetched if there is a file with a matching name.
+    async function _findIdenticalFile(path, name, attachmentInfo) {
+      const dot = name.lastIndexOf(".");
+      const base = dot > 0 ? name.substring(0, dot) : name;
+      const ext = dot > 0 ? name.substring(dot) : "";
+      const candidates = [];
+      for (const candidate of await IOUtils.getChildren(path)) {
+        const leaf = PathUtils.filename(candidate);
+        if (!leaf.startsWith(base) || !leaf.endsWith(ext)) {
+          continue;
+        }
+        const middle = leaf.substring(base.length, leaf.length - ext.length);
+        if (middle === "" || /^-\d+$/.test(middle)) {
+          candidates.push(candidate);
+        }
+      }
+      if (!candidates.length) {
+        return null;
+      }
+      const buffer = await attachmentInfo.fetchAttachment();
+      let digest = null;
+      for (const candidate of candidates) {
+        const info = await IOUtils.stat(candidate);
+        if (info.type !== "regular" || info.size !== buffer.byteLength) {
+          continue;
+        }
+        if (digest === null) {
+          const hash = await crypto.subtle.digest("SHA-256", buffer);
+          digest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        if ((await IOUtils.computeHexDigest(candidate, "sha256")) === digest) {
+          return candidate;
+        }
+      }
+      return null;
     }
 
     async function _saveAttachments(aMsgHdrs, directory) {
