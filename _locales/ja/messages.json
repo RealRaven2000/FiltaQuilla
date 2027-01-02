@@ -1,18 +1,18 @@
 {
   "aboutAndSupport": {
-    "message": "About FiltaQuilla / Help"
+    "message": "FiltaQuillaについて / ヘルプ"
   },
   "applyIncomingMails": {
-    "message": "Run filters on incoming mails"
+    "message": "受信メールにフィルターを実行"
   },
   "aria.configSettings": {
-    "message": "Advanced configuration - for additional settings."
+    "message": "高度な設定 - 追加の設定項目"
   },
   "checkJavascriptActionBodyEnabled.accesskey": {
     "message": "Y"
   },
   "checkJavascriptActionBodyEnabled.label": {
-    "message": "Javascript Action with Body"
+    "message": "Javascriptアクション（本文付き）"
   },
   "checkJavascriptEnabled.accesskey": {
     "message": "J"
@@ -20,14 +20,17 @@
   "checkJavascriptEnabled.label": {
     "message": "Javascript"
   },
+  "debug.label": {
+    "message": "デバッグ"
+  },
   "default": {
-    "message": "Use default"
+    "message": "デフォルトを使用"
   },
   "editJavascript": {
-    "message": "Edit Javascript"
+    "message": "Javascriptを編集"
   },
   "enabled": {
-    "message": "Enabled"
+    "message": "有効"
   },
   "extensionDescription": {
     "description": "Description of the extension.",
@@ -38,25 +41,25 @@
     "message": "FiltaQuilla"
   },
   "extensions.filtaquilla.description": {
-    "message": "Mail filter custom actions"
+    "message": "メールフィルターのカスタムアクション"
   },
   "feature.unsupported": {
-    "message": "This feature is currently not supported."
+    "message": "この機能は現在サポートされていません。"
   },
   "filtaquilla.applyIncomingFilters": {
-    "message": "Apply Incoming Filters"
+    "message": "受信フィルターを適用"
   },
   "filtaquilla.applyIncomingFilters.accesskey": {
     "message": "F"
   },
   "filtaquilla.editJavascript": {
-    "message": "Edit JavaScript…"
+    "message": "JavaScriptを編集…"
   },
   "filtaquilla.enabled": {
-    "message": "Enabled"
+    "message": "有効"
   },
   "filtaquilla.filters": {
-    "message": "Filters"
+    "message": "フィルター"
   },
   "filtaquilla.notificationAlert": {
     "message": "デスクトップ通知を表示"
@@ -66,43 +69,43 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "filtaquilla.inherit": {
-    "message": "Inherit"
+    "message": "継承"
   },
   "filtaquilla.javascriptAction.name": {
-    "message": "Javascript Action"
+    "message": "Javascriptアクション"
   },
   "filtaquilla.javascriptActionBody.name": {
-    "message": "Javascript Action with Body"
+    "message": "Javascriptアクション（本文付き）"
   },
   "filtaquilla.launcher.launch": {
-    "message": "Launch the File!"
+    "message": "ファイルを起動！"
   },
   "filtaquilla.launcher.select": {
-    "message": "Select a File…"
+    "message": "ファイルを選択…"
   },
   "filtaquilla.playSound": {
-    "message": "Play Sound"
+    "message": "サウンドを再生"
   },
   "filtaquilla.runProgram.select": {
-    "message": "Select a Program…"
+    "message": "プログラムを選択…"
   },
   "filtaquilla.runProgram.title": {
-    "message": "Select a Program to run"
+    "message": "実行するプログラムを選択"
   },
   "filtaquilla.selectFolder.btn": {
-    "message": "Pick Folder…"
+    "message": "フォルダーを選択…"
   },
   "filtaquilla.selectFolder.title": {
-    "message": "Select a Folder"
+    "message": "フォルダーを選択"
   },
   "filtaquilla.template.select": {
-    "message": "Select a Template…"
+    "message": "テンプレートを選択…"
   },
   "filtaquilla.tone.select": {
-    "message": "Select a Sound File…"
+    "message": "サウンドファイルを選択…"
   },
   "filterActions": {
-    "message": "Filter Actions"
+    "message": "フィルターアクション"
   },
   "fq.Bcc": {
     "message": "Bcc"
@@ -111,49 +114,49 @@
     "message": "B"
   },
   "fq.addSender": {
-    "message": "Add Sender to Address List"
+    "message": "送信者をアドレスリストに追加"
   },
   "fq.addSender.access": {
     "message": "L"
   },
   "fq.attachmentRegex": {
-    "message": "Attachment Name Regex Match"
+    "message": "添付ファイル名の正規表現マッチ"
   },
   "fq.bodyRegex": {
-    "message": "Body Regexp match"
+    "message": "本文の正規表現マッチ"
   },
   "fq.copyAsRead": {
-    "message": "Copy As Read"
+    "message": "既読としてコピー"
   },
   "fq.copyAsRead.access": {
     "message": "C"
   },
   "fq.detachAttachments": {
-    "message": "Detach Attachments To"
+    "message": "添付ファイルを分離して保存"
   },
   "fq.detachAttachments.access": {
     "message": "D"
   },
   "fq.filtaquilla.mustSelectFolder": {
-    "message": "You must select a target folder"
+    "message": "対象のフォルダーを選択してください"
   },
   "fq.fileNameMaxLength": {
-    "message": "Maximal length"
+    "message": "最大の長さ"
   },
   "fq.fileNameSpaceCharacter": {
-    "message": "Replace spaces in file names with"
+    "message": "ファイル名のスペースを置き換える文字"
   },
   "fq.fileNameWhiteList": {
-    "message": "Whitelisted letters"
+    "message": "使用を許可する文字"
   },
   "fq.folderName": {
-    "message": "Folder Name"
+    "message": "フォルダー名"
   },
   "fq.folderName.access": {
     "message": "F"
   },
   "fq.hdrRegex": {
-    "message": "Header Regex Match"
+    "message": "ヘッダーの正規表現マッチ"
   },
   "fq.hdrRegex.access": {
     "message": "H"
