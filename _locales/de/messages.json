@@ -134,6 +134,9 @@
   "fq.detachAttachments.access": {
     "message": "B"
   },
+  "fq.detachAttachments.reuseIdentical": {
+    "message": "Anhänge abtrennen nach: inhaltsgleiche Dateien im Zielordner wiederverwenden"
+  },
   "fq.filtaquilla.mustSelectFolder": {
     "message": "Bitte ein Verzeichnis auswählen"
   },

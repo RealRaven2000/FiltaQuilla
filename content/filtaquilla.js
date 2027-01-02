@@ -1082,18 +1082,21 @@
             const { DownloadPaths } = ChromeUtils.importESModule(
               "resource://gre/modules/DownloadPaths.sys.mjs"
             );
-            // If the directory already holds the attachment under this name (or a
-            // numbered variant) with identical content, link the message to that file
-            // instead of storing another copy.
+            // Optional: if the directory already holds the attachment under this name
+            // (or a numbered variant) with identical content, link the message to that
+            // file instead of storing another copy.
+            const reuseIdentical = prefs.getBoolPref("detachAttachments.reuseIdentical");
             const usedNames = new Set();
             const reusedFiles = new Map();
             for (const info of attachmentInfos) {
               const filename = DownloadPaths.sanitize(info.name) || "attachment";
               let existing = null;
-              try {
-                existing = await _findIdenticalFile(directory.path, filename, info);
-              } catch (ex) {
-                util.logException("FiltaQuilla._findIdenticalFile()", ex);
+              if (reuseIdentical) {
+                try {
+                  existing = await _findIdenticalFile(directory.path, filename, info);
+                } catch (ex) {
+                  util.logException("FiltaQuilla._findIdenticalFile()", ex);
+                }
               }
               const leaf = existing ? PathUtils.filename(existing) : null;
               if (
@@ -1101,8 +1104,16 @@
                 DownloadPaths.sanitize(leaf) === leaf &&
                 !usedNames.has(leaf.toLowerCase())
               ) {
-                // Thunderbird writes the file again; keep its modification time.
-                reusedFiles.set(existing, (await IOUtils.stat(existing)).lastModified);
+                // Thunderbird always writes the file when it detaches. Move the stored
+                // file out of the way first, so that it is never written to, and move it
+                // back afterwards.
+                const keepPath = await IOUtils.createUniqueFile(
+                  directory.path,
+                  leaf + ".fq-keep",
+                  0o600
+                );
+                await IOUtils.move(existing, keepPath);
+                reusedFiles.set(existing, keepPath);
                 info.name = leaf;
                 if (isDebug) {
                   console.log(`Attachment already stored with identical content: ${existing}`);
@@ -1113,12 +1124,17 @@
               }
               usedNames.add(info.name.toLowerCase());
             }
-            await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
-            for (const [path, lastModified] of reusedFiles) {
-              try {
-                await IOUtils.setModificationTime(path, lastModified);
-              } catch (ex) {
-                util.logException("FiltaQuilla._detachAttachments() - setModificationTime", ex);
+            try {
+              await AttachmentInfo.detachAttachments(msgHdr, attachmentInfos, directory.path);
+            } finally {
+              // Put the stored files back, whether detaching worked or not. This
+              // replaces the identical copy that Thunderbird has just written.
+              for (const [path, keepPath] of reusedFiles) {
+                try {
+                  await IOUtils.move(keepPath, path);
+                } catch (ex) {
+                  util.logException(`FiltaQuilla._detachAttachments() - restoring ${path}`, ex);
+                }
               }
             }
           } else {
